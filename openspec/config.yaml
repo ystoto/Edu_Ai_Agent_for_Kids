@@ -1,0 +1,50 @@
+schema: spec-driven
+
+context: |
+  Language: ko
+  All artifacts must be written in ko.
+  Keep OpenSpec structural headings and SHALL/MUST keywords in English.
+
+  Project: SOKRA (Socratic AI Learning Partner)
+  Reference Docs:
+    - plan.md (Master Plan)
+    - docs/plans/2026-12-06-sokra-requirements-and-hla.md (Requirements & HLA v1.3)
+  Target Scope (Family Pilot MVP):
+    - Grade bands: 초2~초6 (ELEMENTARY_LOW 초2~3, ELEMENTARY_HIGH 초4~6)
+    - Subjects: 전 과목·일상 호기심 Open Domain 자유 수용 + 수학·과학·언어·역사 4과목 전용 교구/프롬프트/Golden Eval 우선 최적화
+  Tech Stack & Architecture:
+    - Android Native: Kotlin, Jetpack Compose (Material 3, WindowSizeClass Mobile/Tablet 2-Pane), minSdk 29 (Android 10+), Hilt, Room, DataStore, CameraX
+    - Visual Rendering: Compose Canvas (조작 교구) + Sandboxed WebView + KaTeX (수식/그래프)
+    - Backend: Python FastAPI Modular Monolith + BackgroundTasks (TaskDispatcher 추상화), Dual-Channel SSE + 문장 단위 No-Copy 가드레일
+    - Math Validator: Isolated SymPy Worker (parse_expr + AST 화이트리스트 + 1s 타임아웃 / 256MB 제한)
+    - Data & Storage: Supabase (PostgreSQL + pgvector + Auth + RLS + Storage 30일 미디어 TTL)
+    - Google AI Stack (ZDR): Gemini Pro (Tutor & 도형·그래프 Multimodal Vision), Gemini Flash (Router/Fact/Offline Auditor), Android SpeechRecognizer -> Google Cloud STT, Gemini TTS
+    - LLMOps: Langfuse E2E Tracing (X-Trace-Id), 프롬프트 버전 분리(prompts/), eval_golden_cases 회귀 게이트
+  Hard Guardrails:
+    - No-Copy Guardrail (추론 영역 정답/완성 풀이식 직접 출력 금지, 보호자 PIN 열람 예외)
+    - One Question at a Time (턴당 '?' 최대 1개, 초등 문장 수 제한)
+    - Zero Empty Socratic (단순 팩트 질문 스무고개 금지)
+    - SymPy Symbolic Math Verification (수학 연산 LLM 단독 판별 금지)
+    - PII 2단 마스킹(Regex + 한국어 NER) 및 이미지 EXIF 즉시 제거
+
+# Per-artifact rules (optional)
+# Add custom rules for specific artifacts.
+# Example:
+#   rules:
+#     proposal:
+#       - Keep proposals under 500 words
+#       - Always state what is out of scope
+#     tasks:
+#       - Break tasks into chunks of max 2 hours
+
+# Per-operation guidance (optional)
+# Add advisory guidance for how apply and archive work should be conducted.
+# This is separate from artifact rules above.
+# Example:
+#   operations:
+#     apply:
+#       guidance:
+#         - Keep test summaries concise
+#     archive:
+#       guidance:
+#         - Summarize the archive outcome before finishing
