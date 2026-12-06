@@ -3,11 +3,46 @@
 - **문서 목적:** `plan.md` 기반 개발 착수 전 기능 요구사항 정밀 분해, 아키텍트 관점 비기능 요구사항(NFR) 보완, 시스템 하이레벨 아키텍처(HLA) 및 아키텍처 의사결정(ADR) 정의
 - **기준 문서:** `c:\Workspace\Edu_Ai_Agent_for_Kids\plan.md`
 - **작성일:** 2026-12-06
-- **현재 단계:** 요구사항 분석 및 하이레벨 설계 v1.1 (가족 파일럿 범위·Google AI 스택 확정 반영 — 구현 착수 승인 대기)
+- **현재 단계:** 요구사항 분석 및 하이레벨 설계 v1.2 (프로젝트 목적·목표·Overall System 블록도 추가 — 구현 착수 승인 대기)
 
 ---
 
-## 1. 요구사항 분석 (Functional Requirements Decomposition)
+## 1. 프로젝트 개요 (목적 · 목표 · Overall System 블록도)
+
+### 1.1. 프로젝트 목적 (Why)
+- **핵심 미션:** 초등학교 2~6학년 학생(`ELEMENTARY_LOW` 초2~3, `ELEMENTARY_HIGH` 초4~6)이 모르는 개념이나 막힌 문제를 질문했을 때 정답을 바로 알려주지 않고, **「직접 교수(팩트) → 생산적 실패 & 소크라테스 역질문(원리) → 은밀한 파인만(정착)」** 3단 루프를 통해 스스로 해답에 도달하고 장기 기억으로 정착하도록 돕는 소크라테스형 AI 탐구 튜터 Android 앱(SOKRA) 구축.
+- **1차 검증 및 확장 전략:** 우선 우리 아이들(가족 파일럿)을 대상으로 **수학·과학·언어·역사** 4과목을 Android 10+ 스마트폰/태블릿에서 실전 검증한 뒤, 검증된 상태 머신과 LLMOps 회귀 파이프라인을 기반으로 중·고등 및 iOS/Web으로 확장 가능한 아키텍처 기반을 확보한다.
+
+### 1.2. 핵심 목표 및 성공 지표 (Goals & Target KPIs)
+
+| 목표 영역 | 핵심 목표 | 정량 기준 (KPI) |
+| :--- | :--- | :--- |
+| **교육 본질 & 정착** | 스스로 추론해 해결하고 1문장으로 내재화 | HPR(스스로 해결률) $\ge 70\%$, 은밀한 파인만 완료율 $\ge 60\%$, 적정 턴 수(초등 3~5턴) |
+| **가드레일 신뢰성** | 정답 유출 차단, 수식 오판 제로, 팩트 스무고개 금지 | 정답 유출률 $< 1\%$, SymPy 수학 오류 $\le 0.1\%$, Golden Eval 통과율 $\ge 95\%$ (`CRITICAL` 0건) |
+| **체감 성능 & 원가** | 자연스러운 음성·시각 대화와 중복 생성 억제 | 텍스트 TTFT $\le 1.5\text{s}$, Voice-to-Voice $\le 2.2\text{s}$, 시각 캐시 히트 $\le 0.5\text{s}$ (히트율 $\ge 50\%$) |
+| **1차 파일럿 범위** | 가족 실사용 중심 경량 운영 및 빠른 피드백 루프 | 초2~6 / 4과목 / Google AI 단일 스택 / Android 10+ 모바일·태블릿 / 30일 미디어 보관 |
+
+### 1.3. Overall System 블록도 (High-Level Block Diagram)
+
+세부 모듈 설계(4.1절)에 앞서 시스템 전체 구성요소와 데이터 흐름을 5개 매크로 계층으로 요약한다.
+
+```mermaid
+flowchart LR
+    Client["1. Android 앱 (Mobile & Tablet 10+) - 음성/카메라/교구/보호자 PIN"]
+    Edge["2. 보안 및 전처리 Edge - JWT 인증, PII 마스킹, EXIF 제거"]
+    Core["3. SOKRA 백엔드 (FastAPI) - FSM 튜터, No-Copy 가드레일, SymPy 샌드박스, 시각 파이프라인, Offline Auditor"]
+    Data["4. 데이터 및 스토리지 (Supabase) - PG + pgvector (RLS), 30일 미디어 Storage"]
+    AI["5. Google AI 스택 & LLMOps - Gemini Pro/Flash, Cloud STT, Gemini TTS, Langfuse"]
+
+    Client -->|"음성 / 크롭 이미지 / 텍스트 (SSE)"| Edge
+    Edge -->|"마스킹된 입력"| Core
+    Core <-->|"상태 / 지식그래프 / 시각 캐시"| Data
+    Core <-->|"추론 / Vision / 음성 / 트레이싱"| AI
+```
+
+---
+
+## 2. 요구사항 분석 (Functional Requirements Decomposition)
 
 `plan.md`의 제품 비전·교육학적 모델·시스템 명세를 7개 핵심 기능 도메인으로 분해하고, 각 도메인의 입출력·제약조건·확정 사항을 정리한다.
 
@@ -23,7 +58,7 @@
 
 ---
 
-## 2. 비기능 요구사항 보완 (Non-Functional Requirements — Architect's Additions)
+## 3. 비기능 요구사항 보완 (Non-Functional Requirements — Architect's Additions)
 
 `plan.md`에서 암묵적이거나 보완이 필요한 아키텍처 품질 속성(NFR)을 우선순위(`P0`~`P2`)와 정량 목표, 구체적 구현 전략으로 정의한다.
 
@@ -94,9 +129,9 @@
 
 ---
 
-## 3. 시스템 하이레벨 아키텍처 설계 (High-Level Architecture)
+## 4. 시스템 하이레벨 아키텍처 설계 (High-Level Architecture)
 
-### 3.1. 전체 시스템 컴포넌트 아키텍처
+### 4.1. 전체 시스템 컴포넌트 아키텍처
 
 백엔드는 MVP 개발 속도와 운영 단순성을 위해 **FastAPI Modular Monolith** 로 구성하되, 도메인 경계(Orchestrator / Guardrail / SymPy Sandbox / Visual Pipeline / Auditor)를 명확히 분리하여 추후 마이크로서비스 또는 워커 풀 분리가 용이하도록 설계한다.
 
@@ -175,7 +210,7 @@ flowchart TB
     AuditorWorker -.->|"Eval Scores"| Langfuse
 ```
 
-### 3.2. 핵심 턴 처리 시퀀스 & Dual-Channel SSE 스트리밍 설계
+### 4.2. 핵심 턴 처리 시퀀스 & Dual-Channel SSE 스트리밍 설계
 
 Structured JSON 응답과 TTFT $\le 1.5\text{s}$ 목표를 동시에 달성하기 위해 **Dual-Channel SSE 프로토콜**을 사용한다.
 
@@ -230,7 +265,7 @@ sequenceDiagram
     Note over Auditor: 세션 종료 시 룰 검수 + LLM-as-a-Judge 5종 -> audit_flags 적재
 ```
 
-### 3.3. 데이터 및 보안 경계 (Trust Boundaries & Data Lifecycle)
+### 4.3. 데이터 및 보안 경계 (Trust Boundaries & Data Lifecycle)
 
 시스템은 3개의 명확한 신뢰 경계(Trust Boundary)로 나뉜다.
 1. **Untrusted Zone (Android Client):** APK 역공학·루팅 가능성 전제. 외부 AI API 키, 프롬프트 원문, 문제 정답, 보호자 PIN 평문을 절대 보유하지 않는다.
@@ -246,7 +281,7 @@ sequenceDiagram
 | **대화 턴 & 텔레메트리** | `session_turns`, `turn_telemetry` | PII 마스킹 후 저장 + RLS | 보호자 설정 또는 1년 후 익명화 | Langfuse에는 마스킹 본문만 전송 |
 | **공유 시각 자산 / Golden Set** | `shared_visual_assets`, `eval_golden_cases` | 개인 식별자 완전 제거(익명 자산) | 영구 (품질 강등 시 `DEPRECATED`) | 테넌트 간 공유 가능 자산 |
 
-### 3.4. 주요 아키텍처 의사결정 기록 (ADR Summary)
+### 4.4. 주요 아키텍처 의사결정 기록 (ADR Summary)
 
 | ID | 결정 주제 | 채택안 | 기각된 대안 | 선택 이유 및 트레이드오프 |
 | :--- | :--- | :--- | :--- | :--- |
@@ -258,7 +293,7 @@ sequenceDiagram
 | **ADR-06** | **데이터 접근 제어** | **Supabase Auth JWT 검증 + FastAPI 경유 + DB RLS 이중 방어** | Android 앱에서 Supabase DB 직접 쿼리 | 클라이언트에 LLM 라우팅·PIN 우회·정답 열람 제어 로직이 노출되지 않도록 모든 학습 API는 FastAPI를 단일 게이트웨이로 통제 |
 | **ADR-07** | **도형·그래프 Vision 처리 (확정)** | **Direct Multimodal Vision (`Gemini Pro`)** + 수식 병렬 `SymPy` 추출 | 텍스트 전용 OCR 파이프라인 | 기하 도형·함수 그래프는 텍스트 OCR 시 공간/시각 관계가 소실되므로 크롭 이미지를 `Gemini Pro`에 직접 입력해 정확도 확보 |
 
-### 3.5. 개발 진행 전략 및 단계별 아키텍처 검증 로드맵
+### 4.5. 개발 진행 전략 및 단계별 아키텍처 검증 로드맵
 
 `plan.md` 11절의 Phase 0~4 구조를 유지하되, 아키텍처 핵심 리스크를 초기에 제거하기 위해 **Phase 0.5 (Vertical Slice Spike)** 를 명시적으로 삽입하여 진행할 것을 권장한다.
 
@@ -272,7 +307,7 @@ sequenceDiagram
 
 ---
 
-## 4. 확정된 요구사항 의사결정 요약 (Resolved Decisions)
+## 5. 확정된 요구사항 의사결정 요약 (Resolved Decisions)
 
 초기 설계 질의 7건에 대한 사용자 확정 결과와 본 아키텍처 문서 반영 내역은 다음과 같다.
 
