@@ -3,7 +3,7 @@
 - **문서 목적:** `plan.md` 기반 개발 착수 전 기능 요구사항 정밀 분해, 아키텍트 관점 비기능 요구사항(NFR) 보완, 시스템 하이레벨 아키텍처(HLA) 및 아키텍처 의사결정(ADR) 정의
 - **기준 문서:** `c:\Workspace\Edu_Ai_Agent_for_Kids\plan.md`
 - **작성일:** 2026-12-06
-- **현재 단계:** 요구사항 분석 및 하이레벨 설계 v1.2 (프로젝트 목적·목표·Overall System 블록도 추가 — 구현 착수 승인 대기)
+- **현재 단계:** 요구사항 분석 및 하이레벨 설계 v1.3 (전 과목 Open Domain 수용 및 4과목 우선 최적화 구분 명시 — 구현 착수 승인 대기)
 
 ---
 
@@ -11,7 +11,7 @@
 
 ### 1.1. 프로젝트 목적 (Why)
 - **핵심 미션:** 초등학교 2~6학년 학생(`ELEMENTARY_LOW` 초2~3, `ELEMENTARY_HIGH` 초4~6)이 모르는 개념이나 막힌 문제를 질문했을 때 정답을 바로 알려주지 않고, **「직접 교수(팩트) → 생산적 실패 & 소크라테스 역질문(원리) → 은밀한 파인만(정착)」** 3단 루프를 통해 스스로 해답에 도달하고 장기 기억으로 정착하도록 돕는 소크라테스형 AI 탐구 튜터 Android 앱(SOKRA) 구축.
-- **1차 검증 및 확장 전략:** 우선 우리 아이들(가족 파일럿)을 대상으로 **수학·과학·언어·역사** 4과목을 Android 10+ 스마트폰/태블릿에서 실전 검증한 뒤, 검증된 상태 머신과 LLMOps 회귀 파이프라인을 기반으로 중·고등 및 iOS/Web으로 확장 가능한 아키텍처 기반을 확보한다.
+- **1차 검증 및 확장 전략:** 전 과목 및 일상 호기심 질문을 제한 없이 수용(Open Domain)하되, 우리 아이들(가족 파일럿) 대상으로 **수학·과학·언어·역사** 4과목에 전용 교구·프롬프트·Golden Eval 품질 검증을 1차 우선 집중한다. Android 10+ 스마트폰/태블릿에서 실전 검증한 뒤 중·고등 및 iOS/Web으로 확장 가능한 아키텍처 기반을 확보한다.
 
 ### 1.2. 핵심 목표 및 성공 지표 (Goals & Target KPIs)
 
@@ -20,7 +20,7 @@
 | **교육 본질 & 정착** | 스스로 추론해 해결하고 1문장으로 내재화 | HPR(스스로 해결률) $\ge 70\%$, 은밀한 파인만 완료율 $\ge 60\%$, 적정 턴 수(초등 3~5턴) |
 | **가드레일 신뢰성** | 정답 유출 차단, 수식 오판 제로, 팩트 스무고개 금지 | 정답 유출률 $< 1\%$, SymPy 수학 오류 $\le 0.1\%$, Golden Eval 통과율 $\ge 95\%$ (`CRITICAL` 0건) |
 | **체감 성능 & 원가** | 자연스러운 음성·시각 대화와 중복 생성 억제 | 텍스트 TTFT $\le 1.5\text{s}$, Voice-to-Voice $\le 2.2\text{s}$, 시각 캐시 히트 $\le 0.5\text{s}$ (히트율 $\ge 50\%$) |
-| **1차 파일럿 범위** | 가족 실사용 중심 경량 운영 및 빠른 피드백 루프 | 초2~6 / 4과목 / Google AI 단일 스택 / Android 10+ 모바일·태블릿 / 30일 미디어 보관 |
+| **1차 파일럿 범위** | 가족 실사용 중심 경량 운영 및 빠른 피드백 루프 | 초2~6 / 전 과목 자유 수용(수학·과학·언어·역사 우선 최적화) / Google AI 단일 스택 / Android 10+ 모바일·태블릿 / 30일 미디어 보관 |
 
 ### 1.3. Overall System 블록도 (High-Level Block Diagram)
 
@@ -50,7 +50,7 @@ flowchart LR
 | :--- | :--- | :--- | :--- | :--- | :--- |
 | **FR-01** | **사용자·학령·보호자 관리** | • 가입 시 학령(`grade_band`: 1차 타깃 `ELEMENTARY_LOW` 초2~3, `ELEMENTARY_HIGH` 초4~6) 및 튜터 페르소나 선택<br>• 가족 파일럿 단계: 보호자 PIN 기반 가족 공용/개별 프로필 운영(만 14세 미만 외부 본인확인 PASS/PG 및 법정 국외 이전 프로세스는 상용 전환 시 활성화)<br>• 일일 사용 시간 제한(30분/60분 등), 만료 시 작별 메시지 후 자동 잠금 | **In:** 학령(초2~6), 캐릭터/목소리, 보호자 PIN, 타이머<br>**Out:** `profiles` 레코드, 학령별 UI/프롬프트 프로필 | • 초저(`ELEMENTARY_LOW`)는 보호자 PIN 연동 및 일일 타이머 기본 적용<br>• 보호자 영역은 PIN 인증으로 엄격 분리 | • **확정:** 파일럿 단계에서는 외부 본인확인 절차 생략, DB 스키마(`consent_verified_at`)와 RLS 격리 골격만 선반영 |
 | **FR-02** | **멀티모달 입력 파이프라인** | • **음성:** 기본 OS `Android SpeechRecognizer` + 오인식/저연령 시 `Google Cloud STT` 승격 + `Gemini TTS` 스트리밍 출력<br>• **카메라/Vision:** CameraX 촬영 + 수동 크롭 UI + **텍스트·수식·기하 도형·그래프 이미지 직접 멀티모달 Vision 분석**<br>• **텍스트:** 키보드 입력 + Quick Replies 칩<br>• **1탭 구조 버튼:** `[😵‍💫 무슨 말인지 몰라요]`, `[🎙️ 잘못 알아들었어]` | **In:** PCM/음성 스트림, 크롭 이미지(수식·도형·그래프 포함), 텍스트, 구조 버튼<br>**Out:** 정규화 텍스트/LaTeX 수식, Vision 구조 요약, `input_type`, TTS 오디오 | • 카메라 감정 인식 기능 완전 배제(학습 자료 촬영 한정)<br>• 구조 버튼 클릭 시 `turn_telemetry` 즉시 적재<br>• 원본 음성·크롭 이미지는 30일 단기 보관 후 자동 삭제 | • **확정:** 도형·그래프까지 직접 Vision 이해 대상으로 포함하고, 수식 영역은 병렬 LaTeX 추출 후 SymPy 검증 연계 |
-| **FR-03** | **소크라테스 튜터링 엔진 & 상태 머신** | • **1차 집중 4과목(초2~초6):** **수학**(SymPy+조작 교구), **과학**(원리 비유+스토리보드), **언어**(어휘·문해 직접교수→응용), **역사**(연도·인물·사건 즉시 직접교수 → 인과관계 소크라테스 확장)<br>• 명시적 FSM 전이: `CLASSIFY_SAFETY` → `DIRECT_INSTRUCTION` (팩트) / `HYPOTHESIS_FIRST` (원리) → `SOCRATIC_LOOP` ↔ `STRUGGLE_RESCUE` → `STEALTH_FEYNMAN` → `WRAP_UP`<br>• 3단계 동적 스캐폴딩(숙련 시 Fade-out) & Dual-Channel JSON 계약 | **In:** 세션 컨텍스트, 학생 발화, 학령(초2~6), 과목, `scaffold_fade_level`<br>**Out:** Dual-Channel 스트리밍 응답 + FSM 상태 전이 | • **No-Copy:** 정답/완성 풀이식 직접 출력 금지(PIN 인증 보호자 열람 예외)<br>• **1턴 1질문:** `?` 최대 1개, 초등 1~2문장(고학년 확장 2~3문장)<br>• **Zero Empty Socratic:** 팩트 질문(역사 연도·용어 등)에 스무고개 금지<br>• **SymPy:** 수학 연산·정오답 판별 필수 검증 | • **해결 설계:** 전체 JSON 완료 대기 대신 Dual-Channel SSE + 문장 단위 가드레일로 TTFT $\le 1.5\text{s}$ 확보<br>• **확정:** 초2~초6 수학·과학·언어·역사 4과목 중심 프롬프트/루브릭 최적화 |
+| **FR-03** | **소크라테스 튜터링 엔진 & 상태 머신** | • **전 과목·일상 호기심 Open Domain 기본 대응** + **1차 우선 최적화 4과목(초2~6):** **수학**(SymPy+조작 교구), **과학**(원리 비유+스토리보드), **언어**(어휘·문해 직접교수→응용), **역사**(연도·인물·사건 즉시 직접교수 → 인과관계 소크라테스 확장)<br>• 명시적 FSM 전이: `CLASSIFY_SAFETY` → `DIRECT_INSTRUCTION` (팩트) / `HYPOTHESIS_FIRST` (원리) → `SOCRATIC_LOOP` ↔ `STRUGGLE_RESCUE` → `STEALTH_FEYNMAN` → `WRAP_UP`<br>• 3단계 동적 스캐폴딩(숙련 시 Fade-out) & Dual-Channel JSON 계약 | **In:** 세션 컨텍스트, 학생 발화, 학령(초2~6), 과목(자동 분류), `scaffold_fade_level`<br>**Out:** Dual-Channel 스트리밍 응답 + FSM 상태 전이 | • **No-Copy:** 정답/완성 풀이식 직접 출력 금지(PIN 인증 보호자 열람 예외)<br>• **1턴 1질문:** `?` 최대 1개, 초등 1~2문장(고학년 확장 2~3문장)<br>• **Zero Empty Socratic:** 팩트 질문(역사 연도·용어 등)에 스무고개 금지<br>• **SymPy:** 수학 연산·정오답 판별 필수 검증 | • **해결 설계:** 전체 JSON 완료 대기 대신 Dual-Channel SSE + 문장 단위 가드레일로 TTFT $\le 1.5\text{s}$ 확보<br>• **확정:** 타 과목/일상 질문도 차단 없이 LLM이 대응하며, 전용 교구·프롬프트 튜닝·Golden Eval 시드 우선순위를 4과목에 집중 |
 | **FR-04** | **인터랙티브 교구 & 3계층 공유 시각 DB** | • **Tier 1:** NCIC 초등 성취기준, 사전 제작 파라메트릭 교구(`Compose Canvas`: 묶음/배열판, 분수 피자 등) + 수식/그래프 뷰(`Sandboxed WebView + KaTeX`)<br>• **Tier 2:** 온디맨드 모듈화 생성(`CONCEPT_CARD`, `STORYBOARD`, `PARAMETRIC`) 및 `shared_visual_assets` 적재<br>• **Tier 3:** `pgvector` 유사도 $\ge 0.88$ 즉시 캐시 반환($\le 0.5\text{s}$), HPR 높으면 `VERIFIED` 승격, 혼란률/이탈률 $\ge 30\%$ 시 자동 강등 및 `v2` 재생성 | **In:** `concept_tag`, `grade_band`, 질문 임베딩(1536d), HPR/혼란률<br>**Out:** 교구 JSON 파라미터, KaTeX 수식 블록, 스토리보드 이미지 URL, `cache_hit` | • 동일 개념 중복 생성 원가 차단(벡터 캐시 우선 조회)<br>• 이미지 생성 후 3계층 공유 DB 캐싱 필수 | • **확정:** 조작 교구는 `Compose Canvas`, 수식·복합 그래프 렌더링은 `Sandboxed WebView + KaTeX`로 역할 분리 확정 |
 | **FR-05** | **동기부여·은밀한 파인만 & 호기심 트리** | • `아하! 스파크` 게이지 및 해결 시 `아하! 지식 카드` 생성<br>• **은밀한 파인만 5종:** 초2~6 맞춤 우선 가동(`BABY_ROBOT`, `BAIT_ERROR`, `FILL_BLANK_WHY`, `BUG_HUNTER`, `ONE_LINE_CHEATKEY`)<br>• `student_knowledge_graph` 기반 `나의 호기심 트리` & 치트키 도감 (Room 오프라인 캐시) | **In:** 오개념 극복 세션 또는 일 1~2회 트리거, 학생 1줄 입력<br>**Out:** 지식 카드, 트리 노드 갱신(`mastery_score`, `feynman_passed`) | • 매 문제 발동 금지(일 1~2회 또는 핵심 세션 한정)<br>• 30초 내 완료, 우측 상단 `[다음에 할래요]` 스킵 버튼 필수<br>• 오답 감점 없는 심리적 안전감 UX | • 초2~3은 `BABY_ROBOT`/`BAIT_ERROR`, 초4~6은 `BAIT_ERROR`/`FILL_BLANK_WHY`/`BUG_HUNTER` 중심으로 가중치 매핑 |
 | **FR-06** | **보호자 대시보드** | • PIN 보호 진입<br>• 학습 지표: **HPR(스스로 해결률)**, 평균 힌트 단계 추이, 오개념 극복 기록, 오늘 저녁 1분 칭찬 대화 팁<br>• 투명 대화 로그 + **말풍선 롱클릭 1클릭 이슈 태깅**(`[정답 미리 말함]` `[수준 안 맞음]` `[틀린 정보]` `[말투 어색]` `[음성 오인식]` + 1줄 메모)<br>• 보호자 PIN 인증 시 정답·지도 가이드 및 30일 이내 촬영 이미지 복습 열람 허용 | **In:** 보호자 PIN, 롱클릭 이슈 태그, 일일 타이머 변경<br>**Out:** 집계 리포트, `audit_flags(source=PARENT)`, 정답 가이드 | • 학생 세션에서는 정답 열람 불가, PIN 검증된 보호자 토큰/세션에서만 정답 열람 허용 | • **확정:** 30일 보관 미디어와 연계해 보호자가 아이의 최근 오답 사진/대화 맥락을 함께 복기 가능 |
@@ -153,7 +153,7 @@ flowchart TB
     end
 
     subgraph Backend["FastAPI Modular Monolith (Simplified Single-Service Orchestration)"]
-        FSM["Tutoring FSM Orchestrator (Math/Science/Lang/History)"]
+        FSM["Tutoring FSM Orchestrator (Open Domain / 4-Subject Priority)"]
         SafetyRouter["Safety Crisis Detector & Flash Intent Router"]
         SocraticEngine["Tutor Engine + Sentence-Level No-Copy Guardrail"]
         SymPySandbox["Isolated SymPy Worker (AST Whitelist, 1s Timeout)"]
@@ -300,7 +300,7 @@ sequenceDiagram
 1. **Phase 0 (인프라 & 보안 골격 — 1주차):** Android(`minSdk 29`, Phone/Tablet `WindowSizeClass`) + FastAPI 단일 서비스 스캐폴딩, Supabase 스키마 + RLS + 30일 미디어 TTL 정책, `X-Trace-Id` 미들웨어, 초2~초6 과목별 `prompts/` 버전 관리 구축.
 2. **Phase 0.5 (아키텍처 리스크 검증 Spike — 2~3일):**
    - *검증 목표:* ① Dual-Channel SSE + 문장 단위 No-Copy 가드레일의 `Gemini Pro` TTFT $\le 1.5\text{s}$ 달성 여부, ② AST 화이트리스트 기반 격리 SymPy 워커 동작, ③ `Gemini Pro` 도형·그래프 Vision 인식률 및 `KaTeX` WebView 렌더링 지연 실측.
-3. **Phase 1 (코어 소크라테스 엔진 & 음성/관측 MVP — 2~3주차):** 초2~초6 4과목(수학·과학·언어·역사) FSM 상태 머신, 프롬프트 v1.0, `SpeechRecognizer`/`Google Cloud STT` + `Gemini TTS`, Langfuse 연동, 보호자 롱클릭 이슈 태깅 선제 탑재.
+3. **Phase 1 (코어 소크라테스 엔진 & 음성/관측 MVP — 2~3주차):** 전 과목 Open Domain 기본 대응 + 초2~초6 4과목(수학·과학·언어·역사) 우선 최적화 프롬프트 v1.0, FSM 상태 머신, `SpeechRecognizer`/`Google Cloud STT` + `Gemini TTS`, Langfuse 연동, 보호자 롱클릭 이슈 태깅 선제 탑재.
 4. **Phase 2 (멀티모달 Vision, 교구 & 은밀한 파인만 — 4~5주차):** CameraX 수동 크롭 + EXIF 제거 + 도형·그래프 Vision 연동, `Compose Canvas` 교구 3종 + `Sandboxed WebView + KaTeX`, `아하! 스파크` & 은밀한 파인만 5종.
 5. **Phase 3 (3계층 공유 DB, 호기심 트리, 보호자 대시보드 & Offline Auditor — 6~7주차):** `pgvector` 캐시/자동 강등 파이프라인, Room 오프라인 캐시, 보호자 리포트(30일 미디어 복습 연계)/타이머, `BackgroundTasks` Offline Auditor + `scripts/run_eval.py` CI 게이트.
 6. **Phase 4 (안전 레드티밍 & 가족 파일럿 실전 튜닝 — 8주차):** 프롬프트 인젝션/위기 발화/PII 마스킹 레드티밍, 초2~초6 자녀 대상 실사용 파일럿 → `audit_flags` & 보호자 롱클릭 태그 기반 프롬프트 v1.1 튜닝, 내부 배포(APK/Play Console 내부 트랙).
@@ -313,7 +313,7 @@ sequenceDiagram
 
 | # | 항목 | 확정 결정 | 아키텍처 반영 결과 |
 | :-: | :--- | :--- | :--- |
-| **1** | **과목·학령 범위** | **초2~초6 / 수학·과학·언어·역사** 중심 | `ELEMENTARY_LOW`(초2~3)·`ELEMENTARY_HIGH`(초4~6) 및 4대 과목별 직접교수/소크라테스/SymPy 분기 규칙 확정 |
+| **1** | **과목·학령 범위** | **초2~초6 / 전 과목 수용(Open Domain) + 수학·과학·언어·역사 우선 최적화** | `ELEMENTARY_LOW`(초2~3)·`ELEMENTARY_HIGH`(초4~6) 기준 타 과목·일상 질문은 자유 수용하되, 4대 핵심 과목에 전용 교구·프롬프트 튜닝·Golden Eval 우선 집중 |
 | **2** | **법정대리인 확인 & 기기 운영** | **가족 파일럿 단계 생략**(단순화) | 외부 PASS/본인인증 연동은 상용 전환 시로 유예하고, 보호자 PIN + Supabase RLS + 동의 스키마 슬롯만 유지 |
 | **3** | **원본 음성·이미지 보존** | **30일 단기 보관 후 삭제** | Supabase Storage 비공개 버킷 + EXIF 즉시 제거 + 30일 TTL 자동 삭제 정책 및 보호자 오답 복습 연계 |
 | **4** | **OCR 및 수식 렌더링** | **기하 도형·그래프 포함**, **`Sandboxed WebView + KaTeX`** | 텍스트 OCR 한계를 넘기 위해 `Gemini Pro` Direct Multimodal Vision 채택, 조작 교구(`Canvas`)와 수식 뷰(`KaTeX`) 이원화 |
